@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#071c35">
+<meta name="description" content="A frosty endless ski runner. Dodge obstacles, collect coins and pull off penguin flips.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Penguin Ski Rush</title>
+<style>
+:root{color-scheme:dark;--ice:#bdefff;--blue:#39b9e9;--navy:#071c35}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071c35;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff;touch-action:none}
+#game{position:relative;width:100%;height:100%;overflow:hidden;background:linear-gradient(#092746,#b8e9f8 72%,#f6fdff)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;inset:0;pointer-events:none;padding:clamp(12px,3vw,24px);display:flex;flex-direction:column;justify-content:space-between}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.brand{font-size:clamp(12px,2vw,15px);font-weight:1000;letter-spacing:.16em;text-shadow:0 2px 8px #08233d}
+.stats{display:flex;gap:8px}.stat{background:#092b49c9;border:1px solid #ffffff35;border-radius:14px;padding:8px 12px;min-width:75px;text-align:center;backdrop-filter:blur(8px);box-shadow:0 5px 18px #09233d30}
+.stat small{display:block;color:#bcecff;font-size:9px;letter-spacing:.12em;font-weight:800}.stat strong{font-size:19px;font-variant-numeric:tabular-nums}
+.bottom{display:flex;justify-content:space-between;align-items:end}.hint{font-size:11px;color:#103c5b;font-weight:800;text-shadow:0 1px #fff}
+#power{font-size:12px;font-weight:900;color:#07324e;background:#fff9;border-radius:99px;padding:8px 12px;display:none}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;background:linear-gradient(#061b3b88,#061b3bcc);backdrop-filter:blur(5px);z-index:5}
+.panel{width:min(440px,100%);text-align:center;background:linear-gradient(155deg,#f5fdff,#cceeff);color:#123b58;border:1px solid #fff;border-radius:28px;padding:clamp(22px,5vw,36px);box-shadow:0 24px 80px #00152b88}
+.mascot{font-size:clamp(65px,15vw,100px);line-height:1.2;filter:drop-shadow(0 8px 4px #4b91b855);animation:bob 2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-9px) rotate(-3deg)}}
+.eyebrow{font-size:10px;font-weight:1000;letter-spacing:.25em;color:#2687b5;margin-top:8px}
+h1{font-size:clamp(32px,8vw,48px);line-height:.98;margin:10px 0 12px;letter-spacing:-.055em;color:#0b3553}
+.sub{font-size:14px;line-height:1.5;color:#41657c;margin:0 auto 20px;max-width:320px}
+.primary{border:0;border-radius:15px;padding:15px 22px;width:100%;background:linear-gradient(135deg,#16a9dd,#0874b6);color:white;font-weight:1000;font-size:15px;letter-spacing:.08em;box-shadow:0 7px 0 #075582,0 12px 22px #0874b644;cursor:pointer}
+.primary:active{transform:translateY(4px);box-shadow:0 3px 0 #075582}
+.install-btn{margin-top:12px;border:1px solid #68b8d8;background:#e8f8ff;color:#125276;border-radius:13px;padding:11px 16px;width:100%;font-weight:900;font-size:12px;letter-spacing:.08em;cursor:pointer}.install-btn[hidden]{display:none}
+.controls{display:flex;justify-content:center;gap:15px;margin-top:17px;color:#47718a;font-size:11px;font-weight:800}
+.pill{background:#d9f4ff;border-radius:9px;padding:5px 8px}
+#pauseBtn{pointer-events:auto;border:1px solid #ffffff55;color:white;background:#092b49c9;border-radius:12px;padding:8px 12px;font-weight:900}
+#pauseBtn:active{transform:scale(.96)}
+#mobileControls{position:absolute;bottom:22px;left:0;right:0;display:none;justify-content:space-between;padding:0 18px;pointer-events:none;z-index:3}
+.pad{pointer-events:auto;width:52px;height:58px;border:1px solid #ffffff9c;border-radius:20px;background:#092b49a8;color:#fff;font-size:25px;font-weight:900;backdrop-filter:blur(8px);box-shadow:0 5px 18px #06223c55}
+.pad:active{background:#168fc6}
+@media(pointer:coarse){#mobileControls{display:flex;gap:6px;padding:0 8px}.pad{width:min(13vw,52px);height:54px;font-size:21px;border-radius:15px}.hint{display:none}}
+@media(max-height:560px){.panel{padding:14px}.mascot{font-size:52px}h1{font-size:30px}.sub{margin-bottom:10px}.controls{margin-top:8px}}
+</style>
+</head>
+<body>
+<div id="game">
+<canvas id="c"></canvas>
+<div class="hud">
+ <div class="top">
+  <div><div class="brand">❄ PENGUIN SKI RUSH</div><div style="font-size:10px;color:#d9f7ff;font-weight:800;margin-top:4px">THE MOUNTAIN IS YOURS</div></div>
+  <div class="stats">
+   <div class="stat"><small>DISTANCE</small><strong id="score">0</strong></div>
+   <div class="stat"><small>COINS</small><strong id="coins">0</strong></div>
+   <button id="pauseBtn" aria-label="Pause">Ⅱ</button>
+  </div>
+ </div>
+ <div class="bottom"><div class="hint">← → MOVE · ↑ JUMP · ↓ SLIDE · F/B/D FLIPS</div><div id="power"></div></div>
+</div>
+<div id="mobileControls"><button class="pad" id="left">‹</button><button class="pad" id="jump">↑</button><button class="pad" id="front">↻</button><button class="pad" id="back">↺</button><button class="pad" id="double">2×</button><button class="pad" id="slide">↓</button><button class="pad" id="right">›</button></div>
+<div class="overlay" id="overlay">
+ <div class="panel">
+  <div class="mascot">🐧</div><div class="eyebrow">A FROSTY ENDLESS RUNNER</div>
+  <h1>PENGUIN<br>SKI RUSH</h1>
+  <p class="sub">Grab coins, dodge the mountain chaos and see how far your little penguin can go.</p>
+  <button class="primary" id="start">HIT THE SLOPES</button>
+  <button id="installBtn" class="install-btn" hidden>⬇ INSTALL GAME</button>
+  <div class="controls"><span class="pill">← → Switch</span><span class="pill">↑ Jump</span><span class="pill">↓ Slide</span><span class="pill">F/B/D Tricks</span></div>
+ </div>
+</div>
+</div>
+<script>
+(()=>{
+'use strict';
+const canvas=document.querySelector('#c'),ctx=canvas.getContext('2d'),$=s=>document.querySelector(s);
+let W=0,H=0,D=1,mode='menu',last=0,elapsed=0,distance=0,coinCount=0,speed=330,spawn=0,entities=[],particles=[],lane=1,laneX=0,jumpY=0,jumpV=0,slide=0,shield=0,magnet=0,shake=0,best=+(localStorage.getItem('psr-best')||0),snow=[],world=0,flipAngle=0,flipStart=0,flipDuration=0,flipActive=false,flipLabel='',flipDir=1,flipCount=1;
+const lanes=[-.58,0,.58];
+function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0);snow=Array.from({length:85},()=>({x:Math.random()*W,y:Math.random()*H,z:.4+Math.random()*.9,r:.5+Math.random()*1.8}))}
+addEventListener('resize',resize);resize();
+let installPrompt=null;
+const installBtn=$('#installBtn');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;installBtn.hidden=false});
+installBtn.addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installBtn.hidden=true});
+addEventListener('appinstalled',()=>{installBtn.hidden=true;installPrompt=null});
+if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Offline cache unavailable',err)));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a);
+function project(x,z){let t=clamp(z,0,1),pers=.23+t*.92;return {x:W/2+x*W*.43*pers,y:H*.19+t*H*.86,scale:.3+t*1.08}}
+function drawMountain(){let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#6ac5eb');sky.addColorStop(.48,'#c4efff');sky.addColorStop(1,'#f7fdff');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);for(let i=0;i<5;i++){let x=(i/4)*W;ctx.fillStyle=i%2?'#a5d9ed':'#d4eff8';ctx.beginPath();ctx.moveTo(x-130,H*.43);ctx.lineTo(x+30,H*(.12+(i%3)*.045));ctx.lineTo(x+180,H*.43);ctx.fill();ctx.fillStyle='#f4fcff';ctx.beginPath();ctx.moveTo(x+30,H*(.12+(i%3)*.045));ctx.lineTo(x-5,H*.28);ctx.lineTo(x+62,H*.26);ctx.fill()}ctx.fillStyle='#effaff';ctx.beginPath();ctx.moveTo(W*.36,H*.18);ctx.lineTo(W*.64,H*.18);ctx.lineTo(W*1.08,H);ctx.lineTo(-W*.08,H);ctx.fill();ctx.strokeStyle='#b3deed';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(W*.36,H*.18);ctx.lineTo(-W*.08,H);ctx.moveTo(W*.64,H*.18);ctx.lineTo(W*1.08,H);ctx.stroke();ctx.strokeStyle='#cce8f2';ctx.lineWidth=2;for(let x of [-.33,.33]){ctx.beginPath();ctx.moveTo(W/2+x*W*.14,H*.19);ctx.lineTo(W/2+x*W*.78,H);ctx.stroke()}for(let i=0;i<14;i++){let z=((i/14+world*.16)%1),p=project(rand(-.95,.95),z);ctx.fillStyle='#d8f0f8';ctx.beginPath();ctx.ellipse(p.x,p.y,2*p.scale,8*p.scale,0,0,Math.PI*2);ctx.fill()}}
+function drawTrees(){for(let i=0;i<12;i++){let z=((i/12+world*.08)%1),side=i%2?-.95:.95,p=project(side,z);ctx.font=`${Math.round(30*p.scale)}px serif`;ctx.textAlign='center';ctx.fillText('🌲',p.x,p.y)}}
+function penguin(){let p=project(lanes[lane],.84);let x=p.x+laneX*W*.13,y=p.y-jumpY;ctx.save();ctx.translate(x,y);if(slide>0)ctx.scale(1.15,.65);ctx.rotate(flipActive?flipAngle:Math.sin(elapsed*12)*.045);ctx.fillStyle='#4d809533';ctx.beginPath();ctx.ellipse(0,17,25,8,0,0,7);ctx.fill();ctx.strokeStyle='#e05c3c';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-22,19);ctx.lineTo(-11,25);ctx.moveTo(22,19);ctx.lineTo(11,25);ctx.stroke();ctx.fillStyle='#172b3c';ctx.beginPath();ctx.ellipse(0,-5,22,29,0,0,7);ctx.fill();ctx.fillStyle='#f8fbff';ctx.beginPath();ctx.ellipse(0,1,14,21,0,0,7);ctx.fill();ctx.fillStyle='#172b3c';ctx.beginPath();ctx.arc(0,-25,17,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-6,-28,3,0,7);ctx.arc(6,-28,3,0,7);ctx.fill();ctx.fillStyle='#172b3c';ctx.beginPath();ctx.arc(-5,-28,1.5,0,7);ctx.arc(7,-28,1.5,0,7);ctx.fill();ctx.fillStyle='#ffad42';ctx.beginPath();ctx.moveTo(-5,-21);ctx.lineTo(7,-21);ctx.lineTo(1,-15);ctx.fill();ctx.fillStyle='#ffad42';ctx.beginPath();ctx.ellipse(-11,20,7,4,-.2,0,7);ctx.ellipse(11,20,7,4,.2,0,7);ctx.fill();if(shield>0){ctx.strokeStyle='#48d7ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-5,36+Math.sin(elapsed*8)*2,0,7);ctx.stroke()}ctx.restore()}
+function spawnEntity(){let r=Math.random(),type=r<.53?'coin':r<.73?'tree':r<.86?'rock':r<.94?'snowball':'power',l=Math.floor(Math.random()*3);if(type==='coin'){for(let j=0;j<5;j++)entities.push({type,l,z:-.08-j*.075,hit:false})}else entities.push({type,l,z:-.08,hit:false,phase:rand(0,7)})}
+function drawEntity(e){let p=project(lanes[e.l],e.z),s=p.scale;ctx.save();ctx.translate(p.x,p.y);if(e.type==='coin'){ctx.fillStyle='#ffcc45';ctx.strokeStyle='#fff2a6';ctx.lineWidth=2*s;ctx.beginPath();ctx.arc(0,-12*s,9*s,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#9a6811';ctx.font=`bold ${12*s}px sans-serif`;ctx.textAlign='center';ctx.fillText('$',0,-8*s)}else{ctx.font=`${38*s}px serif`;ctx.textAlign='center';ctx.fillText({tree:'🌲',rock:'🪨',snowball:'❄️',power:'💎'}[e.type],0,0)}ctx.restore()}
+function burst(x,y,color,n=8){for(let i=0;i<n;i++)particles.push({x,y,vx:rand(-130,130),vy:rand(-170,40),life:rand(.25,.65),max:.65,color})}
+function collect(e){if(e.hit)return;e.hit=true;if(e.type==='coin'){coinCount++;$('#coins').textContent=coinCount;let p=project(lanes[e.l],e.z);burst(p.x,p.y,'#ffd04b',5)}else if(e.type==='power'){let r=Math.random();if(r<.5)shield=7;else magnet=7;$('#power').style.display='block';$('#power').textContent=r<.5?'🛡 SHIELD':'🧲 COIN MAGNET'}else if(shield>0){shield=0;burst(W/2,H*.8,'#50dcff',16)}else crash()}
+function update(dt){elapsed+=dt;world+=dt*speed/1100;if(flipActive){flipStart+=dt;let t=clamp(flipStart/flipDuration,0,1);flipAngle=flipDir*Math.PI*2*flipCount*t;if(t>=1){flipActive=false;flipAngle=0;let bonus=flipCount*75;distance+=bonus;$('#score').textContent=Math.floor(distance);let p=project(lanes[lane],.84);burst(p.x,p.y,'#8beaff',18);burst(p.x,p.y,'#ffd45a',10);$('#power').style.display='block';$('#power').textContent=`✨ ${flipLabel} +${bonus} BONUS`;setTimeout(()=>{if(mode==='play'&&shield<=0&&magnet<=0)$('#power').style.display='none'},900)}}speed=Math.min(760,330+distance*.34);distance+=speed*dt*.035;$('#score').textContent=Math.floor(distance);if(shield>0)shield-=dt;if(magnet>0){magnet-=dt;if(magnet<=0)$('#power').style.display='none'}if(jumpV!==0||jumpY>0){jumpY+=jumpV*dt;jumpV-=1100*dt;if(jumpY<=0){jumpY=0;jumpV=0;if(flipActive){flipActive=false;flipAngle=0}}}if(slide>0)slide=Math.max(0,slide-dt);if(shake>0)shake-=dt;spawn+=dt;let interval=Math.max(.48,1.03-distance/1500);if(spawn>interval){spawn=0;spawnEntity()}for(let i=entities.length-1;i>=0;i--){let e=entities[i];e.z+=speed*dt/1050;if(e.type==='snowball'&&e.z>.25)e.l=clamp(e.l+Math.sin(elapsed*3+e.phase)*dt*.5,-1,1);if(magnet>0&&e.type==='coin'&&e.z>.65&&e.z<.9)e.l+=(lane-e.l)*Math.min(1,dt*5);if(e.z>.78&&!e.hit&&Math.abs(e.l-lanes[lane])<.28){let safe=e.type==='coin'||e.type==='power'||(e.type==='rock'&&jumpY>22)||(e.type==='tree'&&slide>0)||(e.type==='snowball'&&jumpY>28);if(safe)collect(e);else if(e.type!=='coin'&&e.type!=='power')collect(e)}if(e.z>1.1)entities.splice(i,1)}for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=250*dt;if(p.life<=0)particles.splice(i,1)}for(let s of snow){s.y+=speed*dt*(.18+s.z*.5);if(s.y>H){s.y=-5;s.x=Math.random()*W}}}
+function render(){ctx.save();if(shake>0)ctx.translate(rand(-4,4),rand(-3,3));drawMountain();drawTrees();entities.slice().sort((a,b)=>a.z-b.z).forEach(drawEntity);penguin();for(let p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,3,0,7);ctx.fill()}ctx.globalAlpha=1;ctx.fillStyle='#fff9';for(let s of snow){ctx.globalAlpha=.25+s.z*.55;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,7);ctx.fill()}ctx.globalAlpha=1;ctx.restore()}
+function loop(t){if(mode!=='play')return;let dt=Math.min((t-last)/1000,.035);last=t;update(dt);render();requestAnimationFrame(loop)}
+function start(){mode='play';distance=0;coinCount=0;speed=330;spawn=0;elapsed=0;entities=[];particles=[];lane=1;laneX=0;jumpY=0;jumpV=0;slide=0;shield=0;magnet=0;flipAngle=0;flipStart=0;flipDuration=0;flipActive=false;flipCount=1;flipDir=1;flipLabel='';$('#score').textContent='0';$('#coins').textContent='0';$('#power').style.display='none';$('#overlay').style.display='none';$('#pauseBtn').textContent='Ⅱ';last=performance.now();requestAnimationFrame(loop)}
+function crash(){mode='over';shake=.3;best=Math.max(best,Math.floor(distance));localStorage.setItem('psr-best',best);setTimeout(()=>{if(mode!=='over')return;$('#overlay').innerHTML=`<div class="panel"><div class="mascot">🥶</div><div class="eyebrow">WIPEOUT!</div><h1>SNOW WAY!</h1><p class="sub">You skied <b>${Math.floor(distance)} m</b> and collected <b>${coinCount}</b> coins.</p><div style="display:flex;justify-content:space-around;margin:12px 0 20px;color:#17415d"><div><small>BEST DISTANCE</small><h2>${best} m</h2></div><div><small>COINS</small><h2>🪙 ${coinCount}</h2></div></div><button class="primary" id="again">TRY AGAIN</button><div class="controls"><span class="pill">One more run?</span></div></div>`;$('#overlay').style.display='flex';$('#again').onclick=start},250)}
+function pause(){if(mode==='play'){mode='pause';$('#overlay').innerHTML='<div class="panel"><div class="mascot">🐧</div><div class="eyebrow">TAKE A BREATHER</div><h1>PAUSED</h1><p class="sub">Your penguin is waiting on the slopes.</p><button class="primary" id="resume">KEEP SKIING</button></div>';$('#overlay').style.display='flex';$('#resume').onclick=()=>{mode='play';$('#overlay').style.display='none';last=performance.now();requestAnimationFrame(loop)}}}
+function move(d){if(mode==='play')lane=clamp(lane+d,0,2)}function jump(){if(mode==='play'&&jumpY<=0)jumpV=520}function doSlide(){if(mode==='play')slide=.65}
+function doFlip(kind){if(mode!=='play'||flipActive||jumpY>0)return;flipCount=kind==='double'?2:1;flipDir=kind==='back'?-1:1;flipLabel=kind==='double'?'DOUBLE FLIP':kind==='back'?'BACKFLIP':'FRONT FLIP';flipDuration=kind==='double'?.92:.62;flipStart=0;flipAngle=0;flipActive=true;jumpY=1;jumpV=kind==='double'?610:540;burst(project(lanes[lane],.84).x,H*.79,'#c9f5ff',8)}
+function bind(id,fn){$('#'+id).addEventListener('pointerdown',e=>{e.preventDefault();fn()})}
+bind('left',()=>move(-1));bind('right',()=>move(1));bind('jump',jump);bind('slide',doSlide);bind('front',()=>doFlip('front'));bind('back',()=>doFlip('back'));bind('double',()=>doFlip('double'));$('#start').onclick=start;$('#pauseBtn').onclick=pause;
+addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a')move(-1);if(e.key==='ArrowRight'||e.key==='d')move(1);if(e.key==='ArrowUp'||e.key==='w'||e.key===' ')jump();if(e.key==='ArrowDown'||e.key==='s')doSlide();if(e.key==='f')doFlip('front');if(e.key==='b')doFlip('back');if(e.key==='d')doFlip('double');if(e.key==='Escape'||e.key==='p')pause()});
+let sx=0,sy=0;canvas.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});canvas.addEventListener('pointerup',e=>{if(mode!=='play')return;let dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<22)return;if(Math.abs(dx)>Math.abs(dy))move(dx>0?1:-1);else if(dy<0)jump();else doSlide()});
+$('#overlay').style.display='flex';render();
+})();
+</script>
+</body>
+</html>
